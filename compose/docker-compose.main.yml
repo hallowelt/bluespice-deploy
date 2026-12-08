@@ -52,6 +52,21 @@ services:
       - ${DATADIR}/wiki:/data
     secrets: *common-secrets
 
+  # Runs the updates if the version of the image changed (since 6.0 not done by `wiki-task` anymore)
+  wiki-updater:
+    image: ${BLUESPICE_WIKI_IMAGE}
+    container_name: ${COMPOSE_PROJECT_NAME:-bluespice}-wiki-updater
+    restart: no
+    environment:
+      <<: *common-environment
+    command: start-updater
+    volumes:
+      - ${DATADIR}/wiki:/data
+    secrets: *common-secrets
+    depends_on:
+      wiki-installer:
+        condition: service_completed_successfully
+
   wiki-web:
     image: ${BLUESPICE_WIKI_IMAGE}
     container_name: ${COMPOSE_PROJECT_NAME:-bluespice}-wiki-web
@@ -63,7 +78,7 @@ services:
       - ${DATADIR}/wiki:/data
     secrets: *common-secrets
     depends_on:
-      wiki-installer:
+      wiki-updater:
         condition: service_completed_successfully
 
   wiki-task:
@@ -80,5 +95,5 @@ services:
       - ${DATADIR}/wiki:/data
     secrets: *common-secrets
     depends_on:
-      wiki-installer:
+      wiki-updater:
         condition: service_completed_successfully
