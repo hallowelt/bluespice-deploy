@@ -22,6 +22,8 @@ for the log. Upgrades from older versions (e.g. 4.5.x) are not supported, upgrad
 | `ANTIVIRUS`                  | `false`        | enables ClamAV antivirus service                     | Yes      |
 | `LETSENCRYPT`                | `false`        | enables LetsEcrpyt cert renew                        | Yes      |
 | `KERBEROS`                   | `false`        | enables Kerberos-Authentication                      | Yes      |
+| `FRONTENDCACHE`              | `false`        | enables the Varnish frontend cache for ResourceLoader and static files, not available with `KERBEROS`. When switching it off again, remove the container: `docker rm -f bluespice-frontendcache` | Yes |
+| `FRONTENDCACHE_IMAGE`        | `bluespice/frontendcache:latest` | image of the frontend cache | Yes |
 | `TZ`                         | `UTC`          | Timezone for BlueSpice and container system time     | Yes      |
 | `CHAT`                       | `false`        | enables [Chat service connection](https://en.wiki.bluespice.com/wiki/Manual:Extension/ChatBot)                          | Yes      |
 | `AI`                         | `false`        | enables [AI service connection](https://en.wiki.bluespice.com/wiki/Manual:AI_integrations_-_Overview)                              | Yes      |
