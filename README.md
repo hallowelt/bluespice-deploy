@@ -70,3 +70,34 @@ CHATBOT_OAUTH_CLIENT_SECRET=<client secret>
 ```
 
 If the environment variable `DEV_WIKI_DEBUG` is set, one can set the `debug-entrypoint` GPC (=`$_REQUEST`) to a value matching the `MW_ENTRY_POINT` constant in context of the application to enable full debug log to `stdout` for any call to the specified entry point.
+
+## Upgrade notes
+
+### CollabPads stores its sessions in the wiki database
+CollabPads (editions `pro` and `farm`) no longer uses MongoDB: the `collabpads-database` service is removed, and the
+sessions are stored in the wiki database (tables `<DB_PREFIX>collabpadsbackend_*`, created when the backend starts).
+A session holds the unsaved edits of a page, so open sessions must be dumped **before** the update, while MongoDB is
+still running. This also applies to the upgrade from BlueSpice 5.x. Plan a short maintenance window: collaborative
+editing is unavailable from step 1 to step 3.
+
+The container names below use the default `COMPOSE_PROJECT_NAME` `bluespice`.
+
+1. Before the update, stop the CollabPads backend and dump the sessions:
+   ```
+   ./bluespice-deploy stop collabpads
+   docker exec bluespice-collabpads-database mongoexport --quiet --db collabpads --collection sessions > collabpads-sessions.ndjson
+   ```
+2. Update the stack as usual (new version of this repository and new `VERSION`, `--profile=upgrade` for an
+   upgrade from 5.x), and remove the old MongoDB container:
+   ```
+   ./bluespice-deploy up -d --remove-orphans
+   ```
+3. Right after the update, check the dump (writes nothing), then import it:
+   ```
+   docker exec -i bluespice-collabpads php maintenance/importFromMongo.php --dry-run < collabpads-sessions.ndjson
+   docker exec -i bluespice-collabpads php maintenance/importFromMongo.php < collabpads-sessions.ndjson
+   ```
+   Each session is reported with its status. A page that already has a new session (because a user opened it
+   before the import) is skipped. If a session failed, keep the dump and the old data directory.
+4. When the sessions are back, delete the dump (it contains unsaved page content) and the old MongoDB data
+   directory `${DATADIR}/database-collabpads`.
