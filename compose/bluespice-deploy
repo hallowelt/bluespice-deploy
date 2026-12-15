@@ -60,8 +60,19 @@ if [ "${LETSENCRYPT}" == "true" ]; then
 fi
 if [ "${KERBEROS}" == "true" ]; then
 	EXTENDED_TOOLS="${EXTENDED_TOOLS} -f docker-compose.kerberos-proxy.yml"
+	if [ "${FRONTENDCACHE}" == "true" ]; then
+		echo "FRONTENDCACHE is not available with KERBEROS=true and will be ignored"
+	fi
 else
 	EXTENDED_TOOLS="${EXTENDED_TOOLS} -f docker-compose.proxy.yml"
+	# Optional frontend cache (Varnish) in front of `wiki-web`, see `docker-compose.proxy.yml`
+	if [ "${FRONTENDCACHE}" == "true" ]; then
+		export COMPOSE_PROFILES="${COMPOSE_PROFILES:+${COMPOSE_PROFILES},}frontendcache"
+		# The proxy must route the wiki host to `frontendcache` only
+		export WIKI_WEB_VIRTUAL_HOST=""
+	else
+		export WIKI_WEB_VIRTUAL_HOST="${WIKI_HOST}"
+	fi
 fi
 if [ ${BACKUP_HOUR} ] && [ -z ${RUN_BACKUP} ] ; then
 	export BACKUP_ACTION="run-backups"

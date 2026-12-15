@@ -17,10 +17,35 @@ services:
 
   wiki-web:
     environment:
-      VIRTUAL_HOST: ${WIKI_HOST}
+      # Empty if the frontend cache is enabled (`FRONTENDCACHE=true`, see `bluespice-deploy`): the
+      # proxy then routes the wiki to `frontendcache`, which forwards everything to `wiki-web`
+      VIRTUAL_HOST: ${WIKI_WEB_VIRTUAL_HOST-${WIKI_HOST}}
       # Catch-all, also with WIKI_BASE_PATH: the wiki serves root level paths like `/.well-known/` too
       VIRTUAL_PATH: /
       VIRTUAL_PORT: 9090
+
+  # Optional Varnish in front of `wiki-web`. Caches ResourceLoader (`load.php`) responses and static
+  # files of skins/extensions for all users, everything else is passed through. Enabled with
+  # `FRONTENDCACHE=true` in `.env` (compose profile `frontendcache`).
+  frontendcache:
+    image: ${FRONTENDCACHE_IMAGE:-bluespice/frontendcache:latest}
+    container_name: ${COMPOSE_PROJECT_NAME:-bluespice}-frontendcache
+    restart: ${RESTART_POLICY:-unless-stopped}
+    profiles:
+      - frontendcache
+    environment:
+      TZ: ${TZ:-UTC}
+      BACKEND_HOST: wiki-web
+      BACKEND_PORT: 9090
+      # Cache storage (memory). load.php + static files of one wiki need well below 100 MB.
+      VARNISH_SIZE: ${FRONTENDCACHE_SIZE:-256M}
+      VIRTUAL_HOST: ${WIKI_HOST}
+      VIRTUAL_PATH: /
+      VIRTUAL_PORT: 6881
+    tmpfs:
+      - /var/lib/varnish/varnishd:exec
+    depends_on:
+      - wiki-web
 
   wire:
     environment:
